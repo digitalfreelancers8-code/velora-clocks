@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("CUSTOMER") // ADMIN | CUSTOMER
+  createdAt    DateTime @default(now())
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String
+  slug        String    @unique
+  description String
+  tagline     String
+  featured    Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  products    Product[]
+}
+
+model Product {
+  id               String           @id @default(cuid())
+  name             String
+  slug             String           @unique
+  sku              String           @unique
+  shortDescription String
+  description      String
+  price            Float
+  salePrice        Float?
+  stock            Int              @default(0)
+  status           String           @default("PUBLISHED") // PUBLISHED | DRAFT
+  featured         Boolean          @default(false)
+  clockStylePreset String           @default("minimalist_ring")
+  specs            Json
+  categoryId       String
+  category         Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants         ProductVariant[]
+  reviews          Review[]
+  orderItems       OrderItem[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model ProductVariant {
+  id         String  @id @default(cuid())
+  productId  String
+  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  finishName String
+  colorHex   String
+  size       String  // 40cm | 60cm | 80cm
+  priceDelta Float   @default(0)
+  stock      Int     @default(10)
+  sku        String
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNumber     String      @unique
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  shippingAddress String
+  city            String
+  country         String
+  paymentMethod   String      // CARD | COD
+  orderStatus     String      @default("PENDING") // PENDING | PROCESSING | SHIPPED | COMPLETED | CANCELLED
+  subtotal        Float
+  discount        Float       @default(0)
+  shippingCost    Float       @default(0)
+  total           Float
+  couponCode      String?
+  notes           String?
+  items           OrderItem[]
+  createdAt       DateTime    @default(now())
+}
+
+model OrderItem {
+  id           String  @id @default(cuid())
+  orderId      String
+  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productName  String
+  variantLabel String
+  quantity     Int
+  unitPrice    Float
+}
+
+model Coupon {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  discountType   String    // PERCENT | FIXED
+  value          Float
+  minOrderAmount Float     @default(0)
+  usageLimit     Int       @default(100)
+  usedCount      Int       @default(0)
+  active         Boolean   @default(true)
+  expiresAt      DateTime?
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  authorName String
+  rating     Int
+  comment    String
+  roomStyle  String
+  verified   Boolean  @default(false)
+  status     String   @default("PENDING") // APPROVED | PENDING
+  createdAt  DateTime @default(now())
+}
+
+model StoreBlock {
+  id        String  @id @default(cuid())
+  blockKey  String  @unique
+  title     String
+  visible   Boolean @default(true)
+  sortOrder Int     @default(0)
+  content   Json
+}
+
+model StoreSetting {
+  id    String @id @default(cuid())
+  key   String @unique
+  value String
+}
+
